@@ -73,10 +73,18 @@ export function parseVTT(content: string): ParsedTranscription {
           // Timestamp-shaped lines are valid cue text. Preserve consecutive
           // timestamp-shaped payload lines, while retaining support for files
           // that omit the blank line between otherwise ordinary cues.
-          if (
-            timestampPattern.test(textLine) &&
-            textLines.some(existingLine => !timestampPattern.test(existingLine))
-          ) break;
+          if (timestampPattern.test(textLine)) {
+            const nextCueMatch = textLine.match(timestampPattern);
+            const nextCueStart = nextCueMatch
+              ? vttTimeToSeconds(nextCueMatch[1])
+              : null;
+
+            // A blank line is the normal cue separator. For VTT files that
+            // omit it, retain the legacy adjacent-cue fallback only when the
+            // next cue starts at or after this cue ends. A timestamp-shaped
+            // line inside an overlapping payload is text, not a separator.
+            if (nextCueStart !== null && nextCueStart >= end) break;
+          }
           textLines.push(textLine);
           i++;
         }
