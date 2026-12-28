@@ -80,10 +80,11 @@ export function parseVTT(content: string): ParsedTranscription {
               : null;
 
             // A blank line is the normal cue separator. For VTT files that
-            // omit it, retain the legacy adjacent-cue fallback only when the
-            // next cue starts at or after this cue ends. A timestamp-shaped
-            // line inside an overlapping payload is text, not a separator.
-            if (nextCueStart !== null && nextCueStart >= end) break;
+            // omit it, retain the legacy adjacent-cue fallback only after
+            // ordinary payload text has already been collected and the next
+            // cue starts at or after this cue ends. A timestamp-shaped first
+            // payload line is text, even when its timestamp is later.
+            if (nextCueStart !== null && nextCueStart >= end && textLines.length > 0) break;
           }
           textLines.push(textLine);
           i++;
